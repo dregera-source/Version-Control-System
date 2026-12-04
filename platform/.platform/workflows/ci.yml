@@ -1,0 +1,55 @@
+# CI каркаса. Синтаксис — workflow GitHub Actions (ADR-008): файл исполняется
+# Платформой, а до её готовности — Forgejo Actions или GitHub Actions без изменений.
+#
+# ВНИМАНИЕ: действия ниже указаны по тегу. FR-CI-005 и находка о компрометации
+# действий через перезапись тегов (adr/README.md) требуют закрепить их по хешу
+# коммита перед включением этого файла в работу.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - name: Сгенерированный код совпадает со спецификациями
+        run: |
+          go generate ./...
+          git diff --exit-code -- '*.gen.go'
+      - name: go vet
+        run: go vet ./...
+      - name: Границы модулей
+        run: go run ./tools/archlint
+      - name: Тесты
+        run: go test -race ./...
+
+  build:
+    needs: check
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        arch: [amd64, arm64]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - name: Сборка linux/${{ matrix.arch }}
+        env:
+          CGO_ENABLED: "0"
+          GOOS: linux
+          GOARCH: ${{ matrix.arch }}
+        run: |
+          for bin in platformd platform-agent platformctl; do
+            go build -trimpath -o "bin/$bin" "./cmd/$bin"
+          done

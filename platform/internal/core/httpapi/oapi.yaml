@@ -1,0 +1,9 @@
+# Конфигурация oapi-codegen: сервер для api/openapi/core.yaml.
+package: httpapi
+output: core.gen.go
+generate:
+  models: true
+  std-http-server: true
+  strict-server: true
+import-mapping:
+  shared.yaml: platform.example/platform/internal/core/apitypes

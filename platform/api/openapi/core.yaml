@@ -1,0 +1,98 @@
+openapi: 3.1.0
+info:
+  title: Platform core API
+  version: 0.1.0
+  description: Служебные конечные точки ядра (FR-API-013).
+paths:
+  /healthz:
+    get:
+      operationId: getHealth
+      summary: Жив ли процесс
+      x-risk: safe
+      responses:
+        "200":
+          description: Процесс работает.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+  /readyz:
+    get:
+      operationId: getReadiness
+      summary: Готов ли процесс принимать запросы
+      x-risk: safe
+      responses:
+        "200":
+          description: Все включённые модули готовы.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+        "503":
+          description: Хотя бы один модуль не готов.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+  /v1/capabilities:
+    get:
+      operationId: getCapabilities
+      summary: Версия и включённые модули
+      description: |
+        Позволяет клиенту и агенту ИИ узнать, что включено в этой инсталляции,
+        не перебирая конечные точки.
+      x-risk: safe
+      responses:
+        "200":
+          description: Возможности инсталляции.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Capabilities"
+components:
+  schemas:
+    Health:
+      type: object
+      required: [status, modules]
+      properties:
+        status:
+          type: string
+          enum: [ok, unavailable]
+        modules:
+          type: array
+          items:
+            $ref: "#/components/schemas/ModuleHealth"
+    ModuleHealth:
+      type: object
+      required: [name, status]
+      properties:
+        name:
+          type: string
+        status:
+          type: string
+          enum: [ok, unavailable]
+        detail:
+          type: string
+    Capabilities:
+      type: object
+      required: [version, modules]
+      properties:
+        version:
+          type: string
+          examples: ["0.1.0"]
+        commit:
+          type: string
+        modules:
+          type: array
+          items:
+            $ref: "#/components/schemas/ModuleInfo"
+    ModuleInfo:
+      type: object
+      required: [name, api_version]
+      properties:
+        name:
+          type: string
+          examples: [registry]
+        api_version:
+          type: string
+          examples: [v1]

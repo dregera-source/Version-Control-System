@@ -1,0 +1,96 @@
+openapi: 3.1.0
+info:
+  title: Platform Source Provider API
+  version: 0.1.0
+  description: |
+    Модуль Source Provider (документ 03, раздел 2). Заглушка каркаса: привязка
+    источника кода к проекту. Существование проекта проверяется через
+    публичный интерфейс модуля registry — это пример разрешённой связи между модулями.
+paths:
+  /v1/projects/{project_id}/sources:
+    parameters:
+      - name: project_id
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: listSources
+      summary: Источники кода проекта
+      x-risk: safe
+      responses:
+        "200":
+          description: Привязанные источники.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SourceList"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: createSource
+      summary: Привязать источник кода к проекту
+      x-risk: reversible
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SourceCreate"
+      responses:
+        "201":
+          description: Источник привязан.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Source"
+        default:
+          $ref: "#/components/responses/Problem"
+components:
+  responses:
+    Problem:
+      description: Ошибка (RFC 9457).
+      content:
+        application/problem+json:
+          schema:
+            $ref: "shared.yaml#/components/schemas/Problem"
+  schemas:
+    SourceCreate:
+      type: object
+      required: [provider, url]
+      additionalProperties: false
+      properties:
+        provider:
+          type: string
+          description: Адаптер порта SourceProvider.
+          enum: [git, archive, forgejo]
+        url:
+          type: string
+          description: Адрес репозитория. Для `archive` — произвольная метка.
+          minLength: 1
+          maxLength: 2048
+    Source:
+      type: object
+      required: [id, project_id, provider, url, created_at]
+      properties:
+        id:
+          type: string
+          examples: [src_01jexample0000000000000000]
+        project_id:
+          type: string
+        provider:
+          type: string
+          enum: [git, archive, forgejo]
+        url:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+    SourceList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Source"

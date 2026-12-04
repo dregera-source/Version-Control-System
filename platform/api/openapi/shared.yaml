@@ -1,0 +1,59 @@
+openapi: 3.1.0
+info:
+  title: Platform shared components
+  version: 0.1.0
+  description: |
+    Схемы, общие для всех модулей. Подключаются из спецификаций модулей
+    ссылкой `shared.yaml#/components/schemas/...`; Go-типы генерируются
+    в пакет internal/core/apitypes.
+paths: {}
+components:
+  schemas:
+    Problem:
+      description: Ошибка в формате RFC 9457 с расширениями Платформы (FR-API-003).
+      type: object
+      required: [type, title, status, code]
+      properties:
+        type:
+          type: string
+          description: URI типа ошибки.
+          examples: ["https://docs.platform.example/errors/not_found"]
+        title:
+          type: string
+          description: Краткое человекочитаемое описание класса ошибки.
+        status:
+          type: integer
+          description: HTTP-статус.
+        detail:
+          type: string
+          description: Описание этого конкретного случая.
+        instance:
+          type: string
+          description: Путь запроса, вызвавшего ошибку.
+        code:
+          type: string
+          description: Стабильный машинный код ошибки. Не меняется между версиями.
+          examples: [not_found, validation_failed, conflict]
+        hint:
+          type: string
+          description: Что сделать, чтобы исправить ошибку.
+        retryable:
+          type: boolean
+          description: Можно ли повторить запрос без изменений.
+        trace_id:
+          type: string
+          description: Идентификатор запроса для поиска в логах.
+        errors:
+          type: array
+          description: Ошибки отдельных полей при проверке входных данных.
+          items:
+            $ref: "#/components/schemas/FieldError"
+    FieldError:
+      type: object
+      required: [field, message]
+      properties:
+        field:
+          type: string
+          description: Путь к полю, например `slug`.
+        message:
+          type: string

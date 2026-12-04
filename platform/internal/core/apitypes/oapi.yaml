@@ -1,0 +1,8 @@
+# Конфигурация oapi-codegen: общие схемы из api/openapi/shared.yaml.
+package: apitypes
+output: apitypes.gen.go
+generate:
+  models: true
+output-options:
+  # В shared.yaml нет путей; без этого генератор отбросит все схемы как неиспользуемые.
+  skip-prune: true
